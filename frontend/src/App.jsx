@@ -2,7 +2,10 @@ import React, { useState, useEffect } from 'react'
 import './App.css'
 
 function App() {
-  const [activeTab, setActiveTab] = useState('talep-guc')
+  const [projectType, setProjectType] = useState(null)
+  const [activeTab, setActiveTab] = useState('akim-uygunluk')
+  
+  // Talep Güç State
   const [installedPower, setInstalledPower] = useState(10000)
   const [results, setResults] = useState({
     installed_power: 0,
@@ -19,6 +22,20 @@ function App() {
   })
   const [vdResults, setVdResults] = useState({
     e_yuzde: 0,
+    status: 'Uygun'
+  })
+
+  // Akım Hesabı State
+  const [currentParams, setCurrentParams] = useState({
+    P: 2300,
+    V: 220,
+    cosPhi: 0.8,
+    q: 2.5,
+    phase: 'monofaze'
+  })
+  const [currentResult, setCurrentResult] = useState({
+    I: 0,
+    i_max: 21,
     status: 'Uygun'
   })
 
@@ -42,224 +59,377 @@ function App() {
     const { L, P, q, phase } = vdParams
     const constant = phase === 'monofaze' ? 0.074 : 0.0124
     const e = constant * (Number(L) * Number(P)) / Number(q)
-    
     let limit = phase === 'monofaze' ? 1.5 : 3.0
-    
     setVdResults({
       e_yuzde: e.toFixed(4),
       status: e <= limit ? 'Uygun' : 'Uygun Değil'
     })
   }
 
-  useEffect(() => {
-    calculateDemand()
-  }, [installedPower])
+  const calculateCurrent = () => {
+    const { P, V, cosPhi, q, phase } = currentParams
+    const capacities = {
+      1: 12, 1.5: 16, 2.5: 21, 4: 27, 6: 35, 10: 48, 16: 65, 25: 88, 
+      35: 110, 50: 140, 70: 175, 95: 215, 120: 255, 150: 295, 185: 340
+    }
+    
+    let I = 0
+    if (phase === 'monofaze') {
+      I = Number(P) / (Number(V) * Number(cosPhi))
+    } else {
+      I = Number(P) / (3 * Number(V) * Number(cosPhi))
+    }
+    
+    const i_max = capacities[q] || 0
+    setCurrentResult({
+      I: I.toFixed(2),
+      i_max: i_max,
+      status: I <= i_max ? 'Uygun' : 'Uygun Değil'
+    })
+  }
 
   useEffect(() => {
-    calculateVoltageDrop()
-  }, [vdParams])
+    if (projectType === 'villa') {
+      if (activeTab === 'talep-guc') calculateDemand()
+      if (activeTab === 'gerilim-dusumu') calculateVoltageDrop()
+      if (activeTab === 'akim-uygunluk') calculateCurrent()
+    }
+  }, [installedPower, vdParams, currentParams, activeTab, projectType])
+
+  if (!projectType) {
+    return (
+      <div className="selection-screen">
+        <div className="selection-container">
+          <div className="logo selection-logo">
+            <h1>Lumina</h1>
+            <p>Engineering System</p>
+          </div>
+          <h2 className="selection-title">Proje Tipi Seçin</h2>
+          <div className="selection-grid">
+            <div className="selection-card villa" onClick={() => setProjectType('villa')}>
+              <div className="card-icon">🏡</div>
+              <h3>Villa</h3>
+              <p>Müstakil konut projeleri için özelleştirilmiş hesaplama modülü.</p>
+              <button className="btn-select">Seç ve Başla</button>
+            </div>
+            <div className="selection-card disabled">
+              <div className="card-icon">🏢</div>
+              <h3>Apartman</h3>
+              <p>Yakında eklenecek.</p>
+            </div>
+            <div className="selection-card disabled">
+              <div className="card-icon">🏭</div>
+              <h3>Sanayi</h3>
+              <p>Yakında eklenecek.</p>
+            </div>
+          </div>
+        </div>
+        <footer className="app-footer selection-footer">
+          <p>© 2024 LUMINA ENGINEERING</p>
+          <div className="footer-links">
+            <span>SARTLAR</span>
+            <span>DESTEK</span>
+          </div>
+        </footer>
+      </div>
+    )
+  }
 
   return (
     <div className="app-layout">
       {/* Sidebar */}
       <aside className="sidebar">
         <div className="logo">
-          <div className="logo-icon">⚡</div>
-          <span>Aydınlatma Proje</span>
+          <h1>Lumina</h1>
+          <p>Engineering System</p>
         </div>
+
+        <button className="btn-back-nav" onClick={() => setProjectType(null)}>
+          <span>←</span> Proje Değiştir
+        </button>
+        
         <nav className="nav-menu">
           <button 
             className={`nav-item ${activeTab === 'talep-guc' ? 'active' : ''}`}
             onClick={() => setActiveTab('talep-guc')}
           >
-            Talep Güç Hesabı
+            <span style={{marginRight: '12px'}}>📊</span> Talep Güç
           </button>
           <button 
             className={`nav-item ${activeTab === 'gerilim-dusumu' ? 'active' : ''}`}
             onClick={() => setActiveTab('gerilim-dusumu')}
           >
-            Gerilim Düşümü
+            <span style={{marginRight: '12px'}}>⚡</span> Gerilim Düşümü
+          </button>
+          <button 
+            className={`nav-item ${activeTab === 'akim-uygunluk' ? 'active' : ''}`}
+            onClick={() => setActiveTab('akim-uygunluk')}
+          >
+            <span style={{marginRight: '12px'}}>🚥</span> Akım Uygunluk
           </button>
         </nav>
+
         <div className="sidebar-footer">
-          v1.0.0 | Premium Edition
+          <div className="user-profile-small">
+            <div className="avatar-small">AD</div>
+            <div className="user-info-small">
+              <h4>Arda Demir</h4>
+              <p>Elektrik Mühendisi</p>
+            </div>
+          </div>
         </div>
       </aside>
 
       {/* Main Content */}
       <main className="main-content">
         <header className="top-bar">
-          <div className="page-title">
-            <h2>{activeTab === 'talep-guc' ? 'Talep Güç Analizi' : activeTab === 'gerilim-dusumu' ? 'Gerilim Düşümü Analizi' : 'Hesaplama Paneli'}</h2>
-            <p>Elektrik Proje Tasarım Yardımcısı</p>
-          </div>
-          <div className="user-profile">
-            <div className="avatar">AD</div>
+          <h2>{activeTab === 'talep-guc' ? 'Talep Güç Analizi' : activeTab === 'gerilim-dusumu' ? 'Yüzde Gerilim Düşümü Analizi' : 'Akım Uygunluk Analizi'}</h2>
+          <div className="top-bar-actions">
+            <span>🔔</span>
+            <span>⚙️</span>
+            <div className="avatar-badge">AD</div>
           </div>
         </header>
 
         <div className="dashboard-content">
-          {activeTab === 'talep-guc' ? (
-            <>
-              {/* Talep Güç İçeriği */}
-              <div className="stats-grid">
-                <div className="stat-card">
-                  <span className="stat-label">Toplam Kurulu Güç</span>
-                  <span className="stat-value">{results.installed_power} W</span>
+          {/* Stats Section */}
+          <div className="stats-row">
+            {activeTab === 'akim-uygunluk' ? (
+              <>
+                <div className="summary-card">
+                  <h4>Hesaplanan Akım</h4>
+                  <div className="summary-value">
+                    <span className="value text-cyan">{currentResult.I}</span>
+                    <span className="unit">Amper</span>
+                  </div>
                 </div>
-                <div className="stat-card highlight">
-                  <span className="stat-label">Hesaplanan Talep Güç</span>
-                  <span className="stat-value">{results.demand_power} W</span>
+                <div className="summary-card">
+                  <h4>Durum Analizi</h4>
+                  <div className="status-indicator">
+                    <div className={`dot ${currentResult.status === 'Uygun' ? 'success' : 'error'}`}></div>
+                    <span className={currentResult.status === 'Uygun' ? 'text-success' : 'text-error'}>
+                      {currentResult.status.toUpperCase()}
+                    </span>
+                  </div>
                 </div>
-                <div className="stat-card">
-                  <span className="stat-label">Eş Zamanlılık Oranı</span>
-                  <span className="stat-value">{results.reduction_factor}</span>
+                <div className="summary-card">
+                  <h4>Maksimum Kapasite</h4>
+                  <div className="summary-value">
+                    <span className="value">{currentResult.i_max}</span>
+                    <span className="unit">Amper</span>
+                  </div>
                 </div>
-              </div>
+              </>
+            ) : activeTab === 'gerilim-dusumu' ? (
+              <>
+                <div className="summary-card">
+                  <h4>Hesaplanan %e</h4>
+                  <div className="summary-value">
+                    <span className="value text-cyan">%{vdResults.e_yuzde}</span>
+                  </div>
+                </div>
+                <div className="summary-card">
+                  <h4>Durum Analizi</h4>
+                  <div className="status-indicator">
+                    <div className={`dot ${vdResults.status === 'Uygun' ? 'success' : 'error'}`}></div>
+                    <span className={vdResults.status === 'Uygun' ? 'text-success' : 'text-error'}>
+                      {vdResults.status.toUpperCase()}
+                    </span>
+                  </div>
+                </div>
+                <div className="summary-card">
+                  <h4>Limit Değer</h4>
+                  <div className="summary-value">
+                    <span className="value">{vdParams.phase === 'monofaze' ? '1.5' : '3.0'}</span>
+                    <span className="unit">%</span>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="summary-card">
+                  <h4>Toplam Kurulu Güç</h4>
+                  <div className="summary-value">
+                    <span className="value text-cyan">{results.installed_power}</span>
+                    <span className="unit">W</span>
+                  </div>
+                </div>
+                <div className="summary-card">
+                  <h4>Talep Güç</h4>
+                  <div className="summary-value">
+                    <span className="value">{results.demand_power}</span>
+                    <span className="unit">W</span>
+                  </div>
+                </div>
+                <div className="summary-card">
+                  <h4>Eş Zamanlılık Oranı</h4>
+                  <div className="summary-value">
+                    <span className="value">{results.reduction_factor}</span>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
 
-              <div className="editor-grid">
-                <div className="glass-card editor-card">
-                  <h3>Parametre Girişi</h3>
-                  <div className="input-field">
-                    <label>Kurulu Güç (P) - Watt</label>
-                    <input 
-                      type="number" 
-                      value={installedPower} 
-                      onChange={(e) => setInstalledPower(e.target.value)}
-                      placeholder="Güç değerini girin..."
-                    />
-                  </div>
-                  <div className="formula-preview">
-                    <h4>Kullanılan Regülasyonlar</h4>
-                    <div className="formula-item">
-                      <span>0 - 8.000 W</span>
-                      <code>x 0.60</code>
-                    </div>
-                    <div className="formula-item">
-                      <span>&gt; 8.000 W</span>
-                      <code>x 0.40</code>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="glass-card visualizer-card">
-                  <h3>Veri Görselleştirme</h3>
-                  <div className="progress-container">
-                    <div className="progress-label">
-                      <span>Yük Dağılımı</span>
-                      <span>{((results.demand_power / (results.installed_power || 1)) * 100).toFixed(1)}%</span>
-                    </div>
-                    <div className="progress-bar">
-                      <div 
-                        className="progress-fill" 
-                        style={{ width: `${(results.demand_power / (results.installed_power || 1)) * 100}%` }}
-                      ></div>
-                    </div>
-                  </div>
-                  <div className="action-buttons">
-                    <button className="btn btn-primary">SQL Veritabanına Kaydet</button>
-                    <button className="btn btn-secondary">Excel Raporu Oluştur</button>
-                  </div>
-                </div>
-              </div>
-            </>
-          ) : (
-            <>
-              {/* Gerilim Düşümü İçeriği */}
-              <div className="stats-grid">
-                <div className="stat-card highlight">
-                  <span className="stat-label">Hesaplanan %e</span>
-                  <span className="stat-value" style={{ color: vdResults.status === 'Uygun' ? 'var(--success)' : 'var(--error)' }}>
-                    % {vdResults.e_yuzde}
-                  </span>
-                </div>
-                <div className="stat-card">
-                  <span className="stat-label">Durum</span>
-                  <span className={`stat-value ${vdResults.status === 'Uygun' ? 'status-success' : 'status-error'}`} style={{ fontSize: '1.2rem', padding: '0.5rem', borderRadius: '8px', textAlign: 'center' }}>
-                    {vdResults.status}
-                  </span>
-                </div>
-                <div className="stat-card">
-                  <span className="stat-label">Katsayı (k)</span>
-                  <span className="stat-value">{vdParams.phase === 'monofaze' ? '0.074' : '0.0124'}</span>
-                </div>
-              </div>
-
-              <div className="editor-grid">
-                <div className="glass-card editor-card">
-                  <h3>Devre Parametreleri</h3>
-                  
-                  <div className="input-field" style={{ marginBottom: '1rem' }}>
+          {/* Main Calculation Grid */}
+          <div className="main-grid">
+            {/* Input Section */}
+            <div className="input-section">
+              <h3 className="section-title">Giriş Parametreleri</h3>
+              
+              {activeTab === 'akim-uygunluk' && (
+                <>
+                  <div className="form-group">
                     <label>Faz Tipi</label>
-                    <select 
-                      value={vdParams.phase} 
-                      onChange={(e) => setVdParams({...vdParams, phase: e.target.value})}
-                      style={{ width: '100%', padding: '1rem', borderRadius: '1rem', background: 'rgba(0,0,0,0.2)', color: 'white', border: '1px solid var(--border)' }}
-                    >
-                      <option value="monofaze">Tek Faz (220V)</option>
-                      <option value="trifaze">Üç Faz (380V)</option>
-                    </select>
+                    <div className="custom-input-wrapper">
+                      <select 
+                        value={currentParams.phase}
+                        onChange={(e) => setCurrentParams({...currentParams, phase: e.target.value})}
+                      >
+                        <option value="monofaze">Tek Faz</option>
+                        <option value="trifaze">Üç Faz</option>
+                      </select>
+                    </div>
                   </div>
+                  <div className="input-row">
+                    <div className="form-group">
+                      <label>Güç (Watt)</label>
+                      <div className="custom-input-wrapper">
+                        <input 
+                          type="number" 
+                          value={currentParams.P}
+                          onChange={(e) => setCurrentParams({...currentParams, P: e.target.value})}
+                        />
+                        <span className="input-unit">W</span>
+                      </div>
+                    </div>
+                    <div className="form-group">
+                      <label>Kesit (mm²)</label>
+                      <div className="custom-input-wrapper">
+                        <select 
+                          value={currentParams.q}
+                          onChange={(e) => setCurrentParams({...currentParams, q: Number(e.target.value)})}
+                        >
+                          {[1, 1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185].map(v => (
+                            <option key={v} value={v}>{v}</option>
+                          ))}
+                        </select>
+                        <span className="input-unit">mm²</span>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
 
-                  <div className="input-field">
-                    <label>Hat Uzunluğu (L) - Metre</label>
+              {activeTab === 'gerilim-dusumu' && (
+                <>
+                  <div className="form-group">
+                    <label>Faz Tipi</label>
+                    <div className="custom-input-wrapper">
+                      <select 
+                        value={vdParams.phase}
+                        onChange={(e) => setVdParams({...vdParams, phase: e.target.value})}
+                      >
+                        <option value="monofaze">Tek Faz (220V)</option>
+                        <option value="trifaze">Üç Faz (380V)</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div className="input-row">
+                    <div className="form-group">
+                      <label>Hat Uzunluğu (L)</label>
+                      <div className="custom-input-wrapper">
+                        <input 
+                          type="number" 
+                          value={vdParams.L}
+                          onChange={(e) => setVdParams({...vdParams, L: e.target.value})}
+                        />
+                        <span className="input-unit">m</span>
+                      </div>
+                    </div>
+                    <div className="form-group">
+                      <label>Güç (P)</label>
+                      <div className="custom-input-wrapper">
+                        <input 
+                          type="number" 
+                          value={vdParams.P}
+                          onChange={(e) => setVdParams({...vdParams, P: e.target.value})}
+                        />
+                        <span className="input-unit">kW</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="form-group">
+                    <label>Kablo Kesiti (q)</label>
+                    <div className="custom-input-wrapper">
+                      <select 
+                        value={vdParams.q}
+                        onChange={(e) => setVdParams({...vdParams, q: Number(e.target.value)})}
+                      >
+                         {[1.5, 2.5, 4, 6, 10, 16, 25, 35].map(v => (
+                            <option key={v} value={v}>{v} mm²</option>
+                          ))}
+                      </select>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {activeTab === 'talep-guc' && (
+                <div className="form-group">
+                  <label>Kurulu Güç (P)</label>
+                  <div className="custom-input-wrapper">
                     <input 
                       type="number" 
-                      value={vdParams.L} 
-                      onChange={(e) => setVdParams({...vdParams, L: e.target.value})}
+                      value={installedPower}
+                      onChange={(e) => setInstalledPower(e.target.value)}
                     />
-                  </div>
-
-                  <div className="input-field">
-                    <label>Güç (P) - kW</label>
-                    <input 
-                      type="number" 
-                      value={vdParams.P} 
-                      onChange={(e) => setVdParams({...vdParams, P: e.target.value})}
-                    />
-                  </div>
-
-                  <div className="input-field">
-                    <label>Kablo Kesiti (q) - mm²</label>
-                    <select 
-                      value={vdParams.q} 
-                      onChange={(e) => setVdParams({...vdParams, q: e.target.value})}
-                      style={{ width: '100%', padding: '1rem', borderRadius: '1rem', background: 'rgba(0,0,0,0.2)', color: 'white', border: '1px solid var(--border)' }}
-                    >
-                      <option value="1.5">1.5 mm²</option>
-                      <option value="2.5">2.5 mm²</option>
-                      <option value="4">4 mm²</option>
-                      <option value="6">6 mm²</option>
-                      <option value="10">10 mm²</option>
-                      <option value="16">16 mm²</option>
-                      <option value="25">25 mm²</option>
-                      <option value="35">35 mm²</option>
-                    </select>
+                    <span className="input-unit">Watt</span>
                   </div>
                 </div>
+              )}
 
-                <div className="glass-card visualizer-card">
-                  <h3>Regülasyon Kontrolü</h3>
-                  <div className="formula-preview">
-                    <p style={{ fontSize: '0.9rem', marginBottom: '1rem' }}>Sınır Değerler:</p>
-                    <div className="formula-item">
-                      <span>Aydınlatma / Priz</span>
-                      <code>% 1.5</code>
-                    </div>
-                    <div className="formula-item">
-                      <span>Ana Besleme Hattı</span>
-                      <code>% 3.0</code>
-                    </div>
-                  </div>
-                  
-                  <div className="action-buttons" style={{ marginTop: '2rem' }}>
-                    <button className="btn btn-primary">SQL'e Kaydet</button>
-                    <button className="btn btn-secondary">PDF Rapor Al</button>
-                  </div>
+              <button className="btn-calculate">Hesapla</button>
+            </div>
+
+            {/* Reference Section */}
+            <div className="reference-section">
+              <h3 className="section-title">Kapasite Referansı</h3>
+              <div className="reference-list">
+                <div className="ref-item">
+                  <span className="ref-label">1.5 mm²</span>
+                  <span className="ref-value">16 A</span>
+                </div>
+                <div className="ref-item">
+                  <span className="ref-label">2.5 mm²</span>
+                  <span className="ref-value">21 A</span>
+                </div>
+                <div className="ref-item">
+                  <span className="ref-label">4.0 mm²</span>
+                  <span className="ref-value">27 A</span>
+                </div>
+                <div className="ref-item">
+                  <span className="ref-label">6.0 mm²</span>
+                  <span className="ref-value">35 A</span>
                 </div>
               </div>
-            </>
-          )}
+              <div className="ref-note">
+                TS HD 60364-5-52 standartlarına uygun PVC yalıtımlı bakır iletken referans değerleridir.
+              </div>
+            </div>
+          </div>
+
+          {/* Footer Info */}
+          <div className="dashboard-footer-actions">
+            <div className="system-status">
+              SON GÜNCELLEME: {new Date().toLocaleTimeString()} 
+              <span style={{margin: '0 10px'}}>•</span>
+              <span className="text-success">SİSTEM ÇEVRİMİÇİ</span>
+            </div>
+            <button className="btn-report">
+              <span>📄</span> RAPOR OLUŞTUR (PDF)
+            </button>
+          </div>
         </div>
       </main>
     </div>

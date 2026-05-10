@@ -1,0 +1,1 @@
+# ayd-nlatma_hesaplar-

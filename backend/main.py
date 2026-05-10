@@ -1,7 +1,9 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from calculations import calculate_demand_power_logic, calculate_voltage_drop_logic, calculate_current_logic
+from demand_power import calculate_demand_power_logic
+from voltage_drop import calculate_voltage_drop_logic
+from current_compliance import calculate_current_logic
 
 app = FastAPI(title="Aydınlatma Proje API")
 

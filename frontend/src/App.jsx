@@ -159,13 +159,19 @@ function App() {
             className={`nav-item ${activeTab === 'gerilim-dusumu' ? 'active' : ''}`}
             onClick={() => setActiveTab('gerilim-dusumu')}
           >
-            <span style={{marginRight: '12px'}}>⚡</span> Gerilim Düşümü
+            <span style={{marginRight: '12px'}}>⚡</span> Yüzde Gerilim Dönüşümü
           </button>
           <button 
             className={`nav-item ${activeTab === 'akim-uygunluk' ? 'active' : ''}`}
             onClick={() => setActiveTab('akim-uygunluk')}
           >
             <span style={{marginRight: '12px'}}>🚥</span> Akım Uygunluk
+          </button>
+          <button 
+            className={`nav-item ${activeTab === 'kayitlar' ? 'active' : ''}`}
+            onClick={() => setActiveTab('kayitlar')}
+          >
+            <span style={{marginRight: '12px'}}>📁</span> Kayıtlar
           </button>
         </nav>
 
@@ -183,7 +189,7 @@ function App() {
       {/* Main Content */}
       <main className="main-content">
         <header className="top-bar">
-          <h2>{activeTab === 'talep-guc' ? 'Talep Güç Analizi' : activeTab === 'gerilim-dusumu' ? 'Yüzde Gerilim Düşümü Analizi' : 'Akım Uygunluk Analizi'}</h2>
+          <h2>{activeTab === 'talep-guc' ? 'Talep Güç Analizi' : activeTab === 'gerilim-dusumu' ? 'Yüzde Gerilim Dönüşümü Analizi' : activeTab === 'akim-uygunluk' ? 'Akım Uygunluk Analizi' : 'Hesaplama Kayıtları'}</h2>
           <div className="top-bar-actions">
             <span>🔔</span>
             <span>⚙️</span>
@@ -192,10 +198,21 @@ function App() {
         </header>
 
         <div className="dashboard-content">
-          {/* Stats Section */}
-          <div className="stats-row">
-            {activeTab === 'akim-uygunluk' ? (
-              <>
+          {activeTab === 'kayitlar' ? (
+            <div className="glass-card" style={{ width: '100%', minHeight: '400px' }}>
+              <h3 className="section-title">Son Hesaplamalar</h3>
+              <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--text-muted)' }}>
+                <span style={{ fontSize: '3rem', display: 'block', marginBottom: '1rem' }}>📂</span>
+                <p>Henüz kayıtlı hesaplama bulunmuyor.</p>
+                <p style={{ fontSize: '0.8rem', marginTop: '1rem' }}>Veritabanı entegrasyonu tamamlandığında burada listelenecektir.</p>
+              </div>
+            </div>
+          ) : (
+            <>
+              {/* Stats Section */}
+              <div className="stats-row">
+                {activeTab === 'akim-uygunluk' ? (
+                  <>
                 <div className="summary-card">
                   <h4>Hesaplanan Akım</h4>
                   <div className="summary-value">
@@ -417,7 +434,9 @@ function App() {
                 TS HD 60364-5-52 standartlarına uygun PVC yalıtımlı bakır iletken referans değerleridir.
               </div>
             </div>
-          </div>
+            </div>
+          </>
+          )}
 
           {/* Footer Info */}
           <div className="dashboard-footer-actions">
@@ -426,9 +445,6 @@ function App() {
               <span style={{margin: '0 10px'}}>•</span>
               <span className="text-success">SİSTEM ÇEVRİMİÇİ</span>
             </div>
-            <button className="btn-report">
-              <span>📄</span> RAPOR OLUŞTUR (PDF)
-            </button>
           </div>
         </div>
       </main>

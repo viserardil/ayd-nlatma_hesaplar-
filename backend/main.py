@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from calculations import calculate_demand_power_logic
+from calculations import calculate_demand_power_logic, calculate_voltage_drop_logic
 
 app = FastAPI(title="Aydınlatma Proje API")
 
@@ -17,6 +17,12 @@ app.add_middleware(
 class DemandPowerInput(BaseModel):
     installed_power: float
 
+class VoltageDropInput(BaseModel):
+    L: float
+    P: float
+    q: float
+    phase_type: str
+
 @app.get("/")
 def read_root():
     return {"message": "Aydınlatma Proje API çalışıyor."}
@@ -25,6 +31,11 @@ def read_root():
 def calculate_demand_power(data: DemandPowerInput):
     # Hesaplama mantığını ayrı dosyadan çağırıyoruz
     result = calculate_demand_power_logic(data.installed_power)
+    return result
+
+@app.post("/calculate/voltage-drop")
+def calculate_voltage_drop(data: VoltageDropInput):
+    result = calculate_voltage_drop_logic(data.L, data.P, data.q, data.phase_type)
     return result
 
 if __name__ == "__main__":
